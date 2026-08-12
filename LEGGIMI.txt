@@ -1,0 +1,24 @@
+TELEFONATE DI REPERIBILITÀ
+
+File principali:
+- index.html              pagina dell'app
+- styles.css              grafica ottimizzata per iPhone
+- app.js                  logica e salvataggio dati
+- manifest.webmanifest    configurazione installazione su Home
+- service-worker.js       funzionamento offline dopo il primo caricamento
+- icons/                  icone dell'app
+
+USO COME SITO / APP IPHONE
+1. Carica l'intera cartella su un hosting statico HTTPS (per esempio GitHub Pages).
+2. Apri index.html tramite l'indirizzo HTTPS con Safari su iPhone.
+3. Tocca Condividi > Aggiungi alla schermata Home.
+4. Dopo il primo caricamento, l'app può essere aperta anche senza connessione.
+
+DATI
+I dati sono memorizzati localmente nel browser/app tramite localStorage.
+Usa periodicamente "Esporta backup" per creare una copia JSON.
+L'importazione del backup sostituisce i dati presenti nell'app.
+
+NOTA
+Aprendo direttamente index.html come file locale, il registro e il salvataggio locale funzionano,
+ma il service worker e la piena installazione PWA richiedono HTTPS (o localhost).

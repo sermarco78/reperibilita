@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Reperibilità" />
+  <meta name="theme-color" content="#f2f2f7" />
+  <meta name="description" content="Registro locale delle telefonate di reperibilità" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>Telefonate di reperibilità</title>
+</head>
+<body>
+<div class="app">
+    <h1>Telefonate di reperibilità</h1>
+    <p class="subtitle">Registro locale delle chiamate e delle settimane di reperibilità.</p>
+
+    <div class="tabs">
+      <button class="tab active" id="tabCurrent">Settimana corrente</button>
+      <button class="tab" id="tabArchive">Archivio</button>
+    </div>
+
+    <section id="currentView">
+      <div class="card">
+        <div class="section-title">Nuova telefonata</div>
+        <div class="week-badge" id="currentWeekLabel"></div>
+
+        <label for="caller">Utente che ha chiamato</label>
+        <input id="caller" type="text" placeholder="Nome e cognome / reparto" autocomplete="off" />
+
+        <div class="grid2">
+          <div>
+            <label for="callDate">Data</label>
+            <input id="callDate" type="date" />
+          </div>
+          <div>
+            <label for="callTime">Ora</label>
+            <input id="callTime" type="time" />
+          </div>
+        </div>
+
+        <label for="durationHours">Durata - ore</label>
+        <input id="durationHours" type="number" min="0.5" step="0.5" value="1" inputmode="decimal" />
+
+        <label for="reason">Motivazione</label>
+        <select id="reason">
+          <option value="Apertura VPN">Apertura VPN</option>
+          <option value="Allerta trapianto">Allerta trapianto</option>
+          <option value="Problema in Ellipse">Problema in Ellipse</option>
+          <option value="Altro">Altro / freetext</option>
+        </select>
+
+        <label for="reasonFree">Motivazione libera / dettaglio</label>
+        <textarea id="reasonFree" placeholder="Puoi aggiungere dettagli o scrivere una motivazione diversa..."></textarea>
+
+        <div class="toggle-row">
+          <span>Intervento in sede</span>
+          <label class="switch" aria-label="Intervento in sede">
+            <input id="onSite" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="saveCall">Salva telefonata</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Settimana corrente</div>
+        <div class="summary">
+          <div class="summary-box"><strong id="sumCalls">0</strong><span>telefonate</span></div>
+          <div class="summary-box"><strong id="sumDuration">0h</strong><span>durata totale</span></div>
+          <div class="summary-box"><strong id="sumOnSite">0</strong><span>in sede</span></div>
+        </div>
+        <div id="currentCalls" class="call-list" style="margin-top:12px"></div>
+        <div class="actions">
+          <button class="btn btn-secondary" id="archiveWeek">Archivia settimana</button>
+        </div>
+        <p class="note">L'archiviazione crea un blocco consultabile nell'Archivio e avvia una nuova settimana vuota. Nessun dato viene inviato online.</p>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Backup dati</div>
+        <div class="grid2">
+          <button class="btn btn-secondary" id="exportBackup">Esporta backup</button>
+          <button class="btn btn-secondary" id="importBackupBtn">Importa backup</button>
+        </div>
+        <input id="importBackup" type="file" accept="application/json,.json" class="hidden" />
+        <p class="note">Consigliato fare ogni tanto un backup JSON, soprattutto se usi la pagina come app dalla schermata Home.</p>
+      </div>
+    </section>
+
+    <section id="archiveView" class="hidden">
+      <div class="card">
+        <div class="section-title">Settimane archiviate</div>
+        <div id="archiveList"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-handle"></div>
+      <div class="section-title" id="modalTitle">Settimana archiviata</div>
+      <div id="modalSummary" class="summary"></div>
+      <div id="modalCalls" class="call-list" style="margin-top:12px"></div>
+      <div class="actions">
+        <button class="btn btn-secondary" id="closeModal">Chiudi</button>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
