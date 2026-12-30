@@ -97,3 +97,6 @@
       .summary { grid-template-columns: 1fr 1fr 1fr; }
       h1 { font-size: 27px; }
     }
+
+    .reason-tools { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .reason-new { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; }

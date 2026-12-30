@@ -48,11 +48,15 @@
 
         <label for="reason">Motivazione</label>
         <select id="reason">
-          <option value="Apertura VPN">Apertura VPN</option>
-          <option value="Allerta trapianto">Allerta trapianto</option>
-          <option value="Problema in Ellipse">Problema in Ellipse</option>
-          <option value="Altro">Altro / freetext</option>
         </select>
+        <div class="reason-tools">
+          <button type="button" class="btn-small" id="showNewReason">Aggiungi voce</button>
+          <button type="button" class="btn-small btn-danger" id="removeReason">Rimuovi voce scelta</button>
+        </div>
+        <div id="newReasonBox" class="reason-new hidden">
+          <input id="newReason" type="text" placeholder="Nuova motivazione" aria-label="Nuova motivazione" />
+          <button type="button" class="btn btn-primary" id="addReason">Aggiungi</button>
+        </div>
 
         <label for="reasonFree">Motivazione libera / dettaglio</label>
         <textarea id="reasonFree" placeholder="Puoi aggiungere dettagli o scrivere una motivazione diversa..."></textarea>
@@ -78,10 +82,7 @@
           <div class="summary-box"><strong id="sumOnSite">0</strong><span>in sede</span></div>
         </div>
         <div id="currentCalls" class="call-list" style="margin-top:12px"></div>
-        <div class="actions">
-          <button class="btn btn-secondary" id="archiveWeek">Archivia settimana</button>
-        </div>
-        <p class="note">L'archiviazione crea un blocco consultabile nell'Archivio e avvia una nuova settimana vuota. Nessun dato viene inviato online.</p>
+        <p class="note">Ogni lunedì alle 8:00 la settimana chiusa passa da sola nell’Archivio. Nessun dato viene inviato online.</p>
       </div>
 
       <div class="card">

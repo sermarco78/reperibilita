@@ -12,8 +12,72 @@
         modal: $('modal'), modalTitle: $('modalTitle'), modalSummary: $('modalSummary'), modalCalls: $('modalCalls'), closeModal: $('closeModal')
       };
 
+      const DEFAULT_REASONS = ['Apertura VPN', 'Allerta trapianto', 'Problema in Ellipse', 'Altro'];
       let editId = null;
       let state = loadState();
+
+      // Turno: da lunedì 16:30 al lunedì successivo 8:00.
+      // Dal lunedì alle 8:00 l'app passa alla settimana nuova.
+      function weekKey(d) {
+        const m = mondayOf(d);
+        const switchAt = new Date(m); switchAt.setHours(8, 0, 0, 0);
+        if (d < switchAt) m.setDate(m.getDate() - 7);
+        return localDateISO(m);
+      }
+
+      function newWeek(start) {
+        return { id: cryptoRandom(), start, end: localDateISO(nextMonday(parseISODate(start))), calls: [] };
+      }
+
+      // Porta la settimana corrente a oggi e mette ogni chiamata nella sua settimana.
+      function syncWeek() {
+        const nowKey = weekKey(new Date());
+        const pending = state.currentWeek.calls;
+        const changedWeek = state.currentWeek.start !== nowKey;
+        if (changedWeek) {
+          const i = state.archives.findIndex(w => w.start === nowKey);
+          state.currentWeek = i >= 0 ? state.archives.splice(i, 1)[0] : newWeek(nowKey);
+          pending.push(...state.currentWeek.calls);
+        }
+        state.currentWeek.calls = [];
+        let moved = 0;
+        pending.forEach(c => {
+          const key = weekKey(new Date(`${c.date}T${c.time}`));
+          if (key >= nowKey) { state.currentWeek.calls.push(c); return; }
+          let w = state.archives.find(x => x.start === key);
+          if (!w) { w = { ...newWeek(key), archivedAt: new Date().toISOString() }; state.archives.push(w); }
+          w.calls.push(c);
+          moved++;
+        });
+        if (changedWeek || moved) saveState();
+        return changedWeek || moved > 0;
+      }
+
+      function renderReasons(selected) {
+        const list = [...state.reasons.filter(r => r !== 'Altro'), 'Altro'];
+        if (selected && !list.includes(selected)) list.unshift(selected);
+        els.reason.innerHTML = list.map(r => `<option value="${escapeHtml(r)}">${r === 'Altro' ? 'Altro / freetext' : escapeHtml(r)}</option>`).join('');
+        els.reason.value = selected || list[0];
+      }
+
+      function addReason() {
+        const name = $('newReason').value.trim();
+        if (!name) { $('newReason').focus(); return; }
+        const existing = state.reasons.find(r => r.toLowerCase() === name.toLowerCase());
+        if (!existing) { state.reasons.push(name); saveState(); }
+        renderReasons(existing || name);
+        $('newReason').value = '';
+        $('newReasonBox').classList.add('hidden');
+      }
+
+      function removeReason() {
+        const r = els.reason.value;
+        if (r === 'Altro') { alert('La voce “Altro” non si può rimuovere.'); return; }
+        if (!confirm(`Rimuovere “${r}” dalla lista? Le telefonate già salvate non cambiano.`)) return;
+        state.reasons = state.reasons.filter(x => x !== r);
+        saveState();
+        renderReasons();
+      }
 
       function localDateISO(d = new Date()) {
         const y = d.getFullYear();
@@ -52,7 +116,7 @@
       }
 
       function formatWeek(startISO, endISO) {
-        return `Da lunedì ${formatDate(startISO)} a lunedì ${formatDate(endISO)}`;
+        return `Da lunedì ${formatDate(startISO)} ore 16:30 a lunedì ${formatDate(endISO)} ore 8:00`;
       }
 
       function defaultState() {
@@ -60,6 +124,7 @@
         const end = nextMonday(start);
         return {
           version: 2,
+          reasons: [...DEFAULT_REASONS],
           currentWeek: {
             id: cryptoRandom(),
             start: localDateISO(start),
@@ -84,6 +149,7 @@
           parsed.currentWeek.calls = (parsed.currentWeek.calls || []).map(normalizeCall);
           parsed.archives = parsed.archives.map(w => ({ ...w, calls: (w.calls || []).map(normalizeCall) }));
           parsed.version = 2;
+          if (!Array.isArray(parsed.reasons)) parsed.reasons = [...DEFAULT_REASONS];
           return parsed;
         } catch (e) {
           return defaultState();
@@ -107,7 +173,7 @@
         els.callDate.value = localDateISO(now);
         els.callTime.value = localTimeHM(now);
         els.durationHours.value = 1;
-        els.reason.value = 'Apertura VPN';
+        renderReasons();
         els.reasonFree.value = '';
         els.onSite.checked = false;
         editId = null;
@@ -223,32 +289,11 @@
         els.callDate.value = c.date;
         els.callTime.value = c.time;
         els.durationHours.value = callHours(c);
-        els.reason.value = c.reason;
+        renderReasons(c.reason);
         els.reasonFree.value = c.reasonFree || '';
         els.onSite.checked = !!c.onSite;
         els.saveCall.textContent = 'Salva modifiche';
         window.scrollTo({top:0, behavior:'smooth'});
-      }
-
-      function archiveCurrentWeek() {
-        if (!state.currentWeek.calls.length) {
-          alert('La settimana è vuota: non c’è nulla da archiviare.');
-          return;
-        }
-        if (!confirm(`Archiviare la settimana ${formatDate(state.currentWeek.start)} → ${formatDate(state.currentWeek.end)} come unico blocco?`)) return;
-        const archived = {
-          ...state.currentWeek,
-          archivedAt: new Date().toISOString()
-        };
-        state.archives.push(archived);
-
-        const newStart = parseISODate(state.currentWeek.end);
-        const newEnd = nextMonday(newStart);
-        state.currentWeek = { id: cryptoRandom(), start: localDateISO(newStart), end: localDateISO(newEnd), calls: [] };
-        saveState();
-        resetForm();
-        renderAll();
-        alert('Settimana archiviata. È consultabile nella sezione Archivio.');
       }
 
       function openArchive(id) {
@@ -298,6 +343,8 @@
             if (!data || !data.currentWeek || !Array.isArray(data.archives) || !Array.isArray(data.currentWeek.calls)) throw new Error('Formato non valido');
             if (!confirm('Importando il backup sostituirai tutti i dati attuali. Continuare?')) return;
             state = data;
+            if (!Array.isArray(state.reasons)) state.reasons = [...DEFAULT_REASONS];
+            syncWeek();
             saveState();
             resetForm();
             renderAll();
@@ -317,15 +364,17 @@
 
       els.saveCall.addEventListener('click', () => {
         const c = getFormCall(); if (!c) return;
-        if (editId) {
-          const i = state.currentWeek.calls.findIndex(x=>x.id===editId);
-          if (i >= 0) state.currentWeek.calls[i] = c;
-        } else {
-          state.currentWeek.calls.push(c);
-        }
+        syncWeek();
+        const without = list => list.filter(x => x.id !== c.id);
+        state.currentWeek.calls = without(state.currentWeek.calls);
+        state.archives.forEach(w => { w.calls = without(w.calls); });
+        state.currentWeek.calls.push(c);
+        syncWeek();
         saveState();
+        const inCurrent = state.currentWeek.calls.some(x => x.id === c.id);
         resetForm();
-        renderCurrent();
+        renderAll();
+        if (!inCurrent) alert('La data è di una settimana passata: la telefonata è nell’Archivio.');
       });
 
       els.currentCalls.addEventListener('click', e => {
@@ -340,7 +389,15 @@
         }
       });
 
-      els.archiveWeek.addEventListener('click', archiveCurrentWeek);
+      $('showNewReason').addEventListener('click', () => { $('newReasonBox').classList.toggle('hidden'); $('newReason').focus(); });
+      $('addReason').addEventListener('click', addReason);
+      $('newReason').addEventListener('keydown', e => { if (e.key === 'Enter') addReason(); });
+      $('removeReason').addEventListener('click', removeReason);
+
+      // Aggiorna la settimana anche se l'app resta aperta o torna in primo piano.
+      const refreshWeek = () => { if (syncWeek()) renderAll(); };
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshWeek(); });
+      setInterval(refreshWeek, 60000);
       els.archiveList.addEventListener('click', e => {
         const view = e.target.closest('[data-view-archive]');
         const del = e.target.closest('[data-delete-archive]');
@@ -358,6 +415,7 @@
       els.importBackupBtn.addEventListener('click', ()=>els.importBackup.click());
       els.importBackup.addEventListener('change', e => { if (e.target.files && e.target.files[0]) importBackup(e.target.files[0]); });
 
+      syncWeek();
       resetForm();
       renderAll();
     })();
